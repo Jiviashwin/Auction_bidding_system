@@ -1,0 +1,8 @@
+auction_id,item_name,seller_id,starting_price,current_price,highest_bidder,end_time,status,description,image_url
+5502481b-a05f-4166-bcb0-fe7d07211451,nike shoe,d921c686-6433-46f7-8be1-ed55f8eddb19,200,700,92a82b56-f304-4185-a9f8-f8db2195727d,2025-06-01 05:00,completed,hii,
+d00da69e-d720-4f99-97d7-608aa066e228,addidas,d921c686-6433-46f7-8be1-ed55f8eddb19,300,300,,2020-06-01 05:00,active,shoe,
+cb54d472-4afa-4341-94bb-81f038ad1669,addidas,d921c686-6433-46f7-8be1-ed55f8eddb19,300,300,,2020-06-01 05:00,active,shoe,
+fc7b21d6-6582-4972-9925-43a988a19f26,5,7a01ebea-51de-4b87-b939-66d96b835d17,500,899,685e7193-dbff-4fa8-bc47-a1ddb4dfc4a3,2025-05-13 13:00,completed,BMW M5 CS || NEW JUST 500 KM RUNNED,https://medias.agenda-automobile.com/2020/06/BMW-M5-Competition-F90-2020-1-scaled.jpeg
+81256f63-09ee-457d-a7f2-7b4ce1f412bd,BMW M5 ,7a01ebea-51de-4b87-b939-66d96b835d17,125000,125000,,2025-05-14 13:00,active,"BMW M5 CS (competition sport) rare edition 54/100
+first hand owner
+modified exhaust, explicit designed seat fabrics by loeme gauffer, exterior designed by BRABUS","/static/images/m5.jpg"

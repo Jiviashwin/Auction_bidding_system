@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Auction System{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            padding-top: 60px;
+            background-color: #f8f9fa;
+        }
+        .auction-card {
+            transition: transform 0.3s;
+            margin-bottom: 20px;
+        }
+        .auction-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .navbar-brand {
+            font-weight: bold;
+            color: #007bff !important;
+        }
+        .hero-section {
+            background: linear-gradient(135deg, #007bff, #6610f2);
+            color: white;
+            padding: 60px 0;
+            margin-bottom: 40px;
+        }
+        .footer {
+            background-color: #343a40;
+            color: white;
+            padding: 30px 0;
+            margin-top: 50px;
+        }
+        .bid-form {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        .auction-detail {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        .badge-active {
+            background-color: #28a745;
+        }
+        .badge-completed {
+            background-color: #dc3545;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('home') }}">
+                <i class="fas fa-gavel me-2"></i>AuctionHub
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('home') }}">Home</a>
+                    </li>
+                    {% if 'user_id' in session %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+                        </li>
+                        {% if session['user_type'] == 'seller' %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('create_auction') }}">Create Auction</a>
+                            </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+                <ul class="navbar-nav">
+                    {% if 'user_id' in session %}
+                        <li class="nav-item">
+                            <span class="nav-link">Welcome, {{ session['user_name'] }}</span>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('login') }}">Login</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('register') }}">Register</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container mt-3">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    <footer class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5>AuctionHub</h5>
+                    <p>The best place to buy and sell unique items through auctions.</p>
+                </div>
+                <div class="col-md-4">
+                    <h5>Quick Links</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="{{ url_for('home') }}" class="text-white">Home</a></li>
+                        <li><a href="{{ url_for('dashboard') }}" class="text-white">Dashboard</a></li>
+                        <li><a href="#" class="text-white">About Us</a></li>
+                        <li><a href="#" class="text-white">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5>Contact Us</h5>
+                    <p>
+                        <i class="fas fa-envelope me-2"></i> info@auctionhub.com<br>
+                        <i class="fas fa-phone me-2"></i> (123) 456-7890
+                    </p>
+                </div>
+            </div>
+            <hr class="mt-4 mb-4" style="background-color: white;">
+            <div class="text-center">
+                <p>&copy; 2023 AuctionHub. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.socket.io/4.4.1/socket.io.min.js"></script>
+    <script>
+        // Socket.IO connection
+        const socket = io();
+        
+        socket.on('connect', function() {
+            console.log('Connected to server');
+        });
+        
+        socket.on('bid_update', function(data) {
+            console.log('Bid update received:', data);
+            // Update UI if on the auction page
+            const currentAuctionId = document.getElementById('auction-id');
+            if (currentAuctionId && currentAuctionId.value === data.auction_id) {
+                document.getElementById('current-price').textContent = '$' + data.new_price;
+                document.getElementById('highest-bidder').textContent = data.bidder_name;
+                
+                // Flash animation
+                const priceElement = document.getElementById('current-price');
+                priceElement.classList.add('bg-success', 'text-white');
+                setTimeout(() => {
+                    priceElement.classList.remove('bg-success', 'text-white');
+                }, 1000);
+            }
+        });
+        
+        socket.on('new_auction', function(data) {
+            console.log('New auction created:', data);
+            // If on home page, could add the new auction to the list
+            if (window.location.pathname === '/') {
+                location.reload();
+            }
+        });
+        
+        socket.on('auction_ended', function(data) {
+            console.log('Auction ended:', data);
+            // Update UI if on the auction page
+            const currentAuctionId = document.getElementById('auction-id');
+            if (currentAuctionId && currentAuctionId.value === data.auction_id) {
+                document.getElementById('auction-status').textContent = 'Completed';
+                document.getElementById('auction-status').classList.remove('badge-active');
+                document.getElementById('auction-status').classList.add('badge-completed');
+                
+                // Disable bid form if it exists
+                const bidForm = document.getElementById('bid-form');
+                if (bidForm) {
+                    bidForm.innerHTML = '<div class="alert alert-info">This auction has ended.</div>';
+                }
+            }
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

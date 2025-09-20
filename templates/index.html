@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}AuctionHub - Home{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4">Welcome to AuctionHub</h1>
+        <p class="lead">Discover unique items and place your bids in real-time.</p>
+        {% if 'user_id' not in session %}
+            <div class="mt-4">
+                <a href="{{ url_for('register') }}" class="btn btn-light btn-lg me-2">Register</a>
+                <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg">Login</a>
+            </div>
+        {% else %}
+            <div class="mt-4">
+                <a href="{{ url_for('dashboard') }}" class="btn btn-light btn-lg">Go to Dashboard</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="container">
+    <h2 class="mb-4">Active Auctions</h2>
+    
+    <div class="row">
+        {% for auction in auctions %}
+            {% if auction.status == 'active' %}
+                <div class="col-md-4">
+                    <div class="card auction-card">
+                        {% if auction.image_url %}
+                            <img src="{{ auction.image_url }}" class="card-img-top" alt="{{ auction.item_name }}" style="height: 200px; object-fit: cover;">
+                        {% else %}
+                            <img src="/static/images/placeholder.jpg" class="card-img-top" alt="{{ auction.item_name }}" style="height: 200px; object-fit: cover;">
+                        {% endif %}
+                        <div class="card-body">
+                            <h5 class="card-title">{{ auction.item_name }}</h5>
+                            <p class="card-text">
+                                <strong>Current Price:</strong> ${{ auction.current_price }}<br>
+                                <strong>Ends:</strong> {{ auction.end_time }}
+                            </p>
+                            <a href="{{ url_for('view_auction', auction_id=auction.auction_id) }}" class="btn btn-primary">View Details</a>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+    
+    {% if not auctions|selectattr('status', 'equalto', 'active')|list %}
+        <div class="alert alert-info">
+            No active auctions at the moment. Check back later or create your own!
+        </div>
+    {% endif %}
+    
+    <h2 class="mt-5 mb-4">Recently Completed Auctions</h2>
+    
+    <div class="row">
+        {% for auction in auctions %}
+            {% if auction.status == 'completed' %}
+                <div class="col-md-4">
+                    <div class="card auction-card">
+                        {% if auction.image_url %}
+                            <img src="{{ auction.image_url }}" class="card-img-top" alt="{{ auction.item_name }}" style="height: 200px; object-fit: cover;">
+                        {% else %}
+                            <img src="/static/images/placeholder.jpg" class="card-img-top" alt="{{ auction.item_name }}" style="height: 200px; object-fit: cover;">
+                        {% endif %}
+                        <div class="card-body">
+                            <h5 class="card-title">{{ auction.item_name }}</h5>
+                            <p class="card-text">
+                                <strong>Final Price:</strong> ${{ auction.current_price }}<br>
+                                <span class="badge bg-secondary">Completed</span>
+                            </p>
+                            <a href="{{ url_for('view_auction', auction_id=auction.auction_id) }}" class="btn btn-secondary">View Details</a>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+    
+    {% if not auctions|selectattr('status', 'equalto', 'completed')|list %}
+        <div class="alert alert-info">
+            No completed auctions yet.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

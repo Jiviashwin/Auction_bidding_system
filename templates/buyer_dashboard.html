@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}Buyer Dashboard - AuctionHub{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">My Profile</h5>
+                </div>
+                <div class="card-body">
+                    <h5>{{ user.name }}</h5>
+                    <p>{{ user.email }}</p>
+                    <p><strong>Balance:</strong> ${{ user.balance }}</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Quick Links</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('home') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-gavel me-2"></i> Browse Auctions
+                    </a>
+                    <a href="#my-bids" class="list-group-item list-group-item-action">
+                        <i class="fas fa-hand-paper me-2"></i> My Bids
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-9">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Active Auctions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for auction in auctions %}
+                            {% if auction.status == 'active' %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="card h-100">
+                                        {% if auction.image_url %}
+                                            <img src="{{ auction.image_url }}" class="card-img-top" alt="{{ auction.item_name }}" style="height: 150px; object-fit: cover;">
+                                        {% else %}
+                                            <img src="/static/images/placeholder.jpg" class="card-img-top" alt="{{ auction.item_name }}" style="height: 150px; object-fit: cover;">
+                                        {% endif %}
+                                        <div class="card-body">
+                                            <h5 class="card-title">{{ auction.item_name }}</h5>
+                                            <p class="card-text">
+                                                <strong>Current Price:</strong> ${{ auction.current_price }}<br>
+                                                <strong>Ends:</strong> {{ auction.end_time }}
+                                            </p>
+                                            <a href="{{ url_for('view_auction', auction_id=auction.auction_id) }}" class="btn btn-primary btn-sm">View Details</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if not auctions|selectattr('status', 'equalto', 'active')|list %}
+                            <div class="col-12">
+                                <div class="alert alert-info">
+                                    No active auctions at the moment.
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card" id="my-bids">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">My Bids</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Your Bid</th>
+                                    <th>Status</th>
+                                    <th>End Time</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for bid in my_bids %}
+                                    <tr>
+                                        <td>{{ bid.item_name }}</td>
+                                        <td>${{ bid.current_price }}</td>
+                                        <td>
+                                            {% if bid.status == 'active' %}
+                                                <span class="badge bg-success">Active</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">Completed</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ bid.end_time }}</td>
+                                        <td>
+                                            <a href="{{ url_for('view_auction', auction_id=bid.auction_id) }}" class="btn btn-primary btn-sm">View</a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                
+                                {% if not my_bids %}
+                                    <tr>
+                                        <td colspan="5" class="text-center">You haven't placed any bids yet.</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+
+{% block title %}Seller Dashboard - AuctionHub{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">My Profile</h5>
+                </div>
+                <div class="card-body">
+                    <h5>{{ user.name }}</h5>
+                    <p>{{ user.email }}</p>
+                    {# Fix: Call items() if it's a method, otherwise fallback to empty list #}
+                    {% set item_list = user.items() if user.items else [] %}
+                    <p><strong>Items:</strong> {{ item_list|length }}</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Quick Links</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('create_auction') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-plus-circle me-2"></i> Create New Auction
+                    </a>
+                    <a href="#my-auctions" class="list-group-item list-group-item-action">
+                        <i class="fas fa-list me-2"></i> My Auctions
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-9">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">My Auctions</h5>
+                    <a href="{{ url_for('create_auction') }}" class="btn btn-light btn-sm">
+                        <i class="fas fa-plus-circle me-1"></i> New Auction
+                    </a>
+                </div>
+                <div class="card-body" id="my-auctions">
+                    <ul class="nav nav-tabs mb-3" id="auctionTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="active-tab" data-bs-toggle="tab" data-bs-target="#active" type="button" role="tab">Active</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="completed-tab" data-bs-toggle="tab" data-bs-target="#completed" type="button" role="tab">Completed</button>
+                        </li>
+                    </ul>
+                    
+                    <div class="tab-content" id="auctionTabsContent">
+                        <div class="tab-pane fade show active" id="active" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Item</th>
+                                            <th>Starting Price</th>
+                                            <th>Current Price</th>
+                                            <th>Highest Bidder</th>
+                                            <th>End Time</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for auction in my_auctions %}
+                                            {% if auction.status == 'active' %}
+                                                <tr>
+                                                    <td>{{ auction.item_name }}</td>
+                                                    <td>${{ auction.starting_price }}</td>
+                                                    <td>${{ auction.current_price }}</td>
+                                                    <td>{{ auction.highest_bidder if auction.highest_bidder else 'No bids yet' }}</td>
+                                                    <td>{{ auction.end_time }}</td>
+                                                    <td>
+                                                        <a href="{{ url_for('view_auction', auction_id=auction.auction_id) }}" class="btn btn-primary btn-sm">View</a>
+                                                        <form method="post" action="{{ url_for('end_auction', auction_id=auction.auction_id) }}" class="d-inline">
+                                                            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to end this auction?')">End</button>
+                                                        </form>
+                                                    </td>
+                                                </tr>
+                                            {% endif %}
+                                        {% endfor %}
+                                        
+                                        {% if not my_auctions|selectattr('status', 'equalto', 'active')|list %}
+                                            <tr>
+                                                <td colspan="6" class="text-center">You don't have any active auctions.</td>
+                                            </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div class="tab-pane fade" id="completed" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Item</th>
+                                            <th>Starting Price</th>
+                                            <th>Final Price</th>
+                                            <th>Winner</th>
+                                            <th>End Time</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for auction in my_auctions %}
+                                            {% if auction.status == 'completed' %}
+                                                <tr>
+                                                    <td>{{ auction.item_name }}</td>
+                                                    <td>${{ auction.starting_price }}</td>
+                                                    <td>${{ auction.current_price }}</td>
+                                                    <td>{{ auction.highest_bidder if auction.highest_bidder else 'No bids' }}</td>
+                                                    <td>{{ auction.end_time }}</td>
+                                                    <td>
+                                                        <a href="{{ url_for('view_auction', auction_id=auction.auction_id) }}" class="btn btn-primary btn-sm">View</a>
+                                                    </td>
+                                                </tr>
+                                            {% endif %}
+                                        {% endfor %}
+                                        
+                                        {% if not my_auctions|selectattr('status', 'equalto', 'completed')|list %}
+                                            <tr>
+                                                <td colspan="6" class="text-center">You don't have any completed auctions.</td>
+                                            </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ auction.item_name }} - AuctionHub{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <input type="hidden" id="auction-id" value="{{ auction.auction_id }}">
+    
+    <div class="row">
+        <div class="col-md-8">
+            <div class="auction-detail">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>{{ auction.item_name }}</h2>
+                    <span id="auction-status" class="badge {% if auction.status == 'active' %}badge-active bg-success{% else %}badge-completed bg-secondary{% endif %}">
+                        {{ auction.status|capitalize }}
+                    </span>
+                </div>
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        {% if auction.image_url %}
+                            <img src="{{ auction.image_url }}" class="img-fluid rounded" alt="{{ auction.item_name }}">
+                        {% else %}
+                            <img src="/static/images/placeholder.jpg" class="img-fluid rounded" alt="{{ auction.item_name }}">
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Auction Details</h5>
+                                <p><strong>Current Price:</strong> $<span id="current-price">{{ auction.current_price }}</span></p>
+                                <p><strong>Starting Price:</strong> ${{ auction.starting_price }}</p>
+                                <p><strong>Seller:</strong> {{ seller.name }}</p>
+                                <p>
+                                    <strong>Highest Bidder:</strong> 
+                                    <span id="highest-bidder">
+                                        {% if highest_bidder %}
+                                            {{ highest_bidder.name }}
+                                        {% else %}
+                                            No bids yet
+                                        {% endif %}
+                                    </span>
+                                </p>
+                                <p><strong>End Time:</strong> {{ auction.end_time }}</p>
+                                
+                                {% if auction.status == 'active' and 'user_id' in session and session['user_type'] == 'buyer' %}
+                                    <div id="bid-form" class="bid-form mt-3">
+                                        <h5>Place Your Bid</h5>
+                                        <form method="post" action="{{ url_for('place_bid', auction_id=auction.auction_id) }}">
+                                            <div class="input-group mb-3">
+                                                <span class="input-group-text">$</span>
+                                                <input type="number" class="form-control" name="bid_amount" step="0.01" min="{{ auction.current_price|float + 0.01 }}" required>
+                                                <button class="btn btn-primary" type="submit">Place Bid</button>
+                                            </div>
+                                            <small class="text-muted">Minimum bid: ${{ (auction.current_price|float + 0.01)|round(2) }}</small>
+                                        </form>
+                                    </div>
+                                {% elif auction.status == 'active' and 'user_id' in session and session['user_type'] == 'seller' and auction.seller_id == session['user_id'] %}
+                                    <form method="post" action="{{ url_for('end_auction', auction_id=auction.auction_id) }}">
+                                        <button type="submit" class="btn btn-danger w-100" onclick="return confirm('Are you sure you want to end this auction?')">End Auction</button>
+                                    </form>
+                                {% elif auction.status == 'completed' %}
+                                    <div class="alert alert-info">
+                                        This auction has ended.
+                                        {% if highest_bidder %}
+                                            The winning bid was ${{ auction.current_price }} by {{ highest_bidder.name }}.
+                                        {% else %}
+                                            There were no bids for this item.
+                                        {% endif %}
+                                    </div>
+                                {% elif 'user_id' not in session %}
+                                    <div class="alert alert-warning">
+                                        <a href="{{ url_for('login') }}">Login</a> or <a href="{{ url_for('register') }}">Register</a> to place a bid.
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <h4>Description</h4>
+                    <p>{{ auction.description or 'No description provided.' }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Seller Information</h5>
+                </div>
+                <div class="card-body">
+                    <h5>{{ seller.name }}</h5>
+                    <p><i class="fas fa-envelope me-2"></i>{{ seller.email }}</p>
+                    <p><i class="fas fa-tag me-2"></i>Items for sale: 
+                        {% if seller.items is iterable and seller.items is not string %}
+                            {{ seller.items | length }}
+                        {% else %}
+                            0
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Similar Auctions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% set count = 0 %}
+                        {% for other_auction in auctions %}
+                            {% if other_auction.auction_id != auction.auction_id and other_auction.status == 'active' and count < 3 %}
+                                {% set count = count + 1 %}
+                                <a href="{{ url_for('view_auction', auction_id=other_auction.auction_id) }}" class="list-group-item list-group-item-action">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">{{ other_auction.item_name }}</h6>
+                                        <small>${{ other_auction.current_price }}</small>
+                                    </div>
+                                    <small>Ends: {{ other_auction.end_time }}</small>
+                                </a>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if count == 0 %}
+                            <div class="text-center py-3">
+                                <p class="text-muted">No similar auctions found.</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Real-time countdown timer
+    function updateCountdown() {
+        const endTimeStr = "{{ auction.end_time }}";
+        const endTime = new Date(endTimeStr);
+        const now = new Date();
+        
+        if (now >= endTime && "{{ auction.status }}" === "active") {
+            document.getElementById('auction-status').textContent = "Time Expired";
+            document.getElementById('auction-status').classList.remove('badge-active');
+            document.getElementById('auction-status').classList.add('badge-completed');
+            const bidForm = document.getElementById('bid-form');
+            if (bidForm) {
+                bidForm.innerHTML = '<div class="alert alert-info">This auction has ended.</div>';
+            }
+            return;
+        }
+        
+        if (now < endTime) {
+            const diff = endTime - now;
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+            
+            let countdownText = "";
+            if (days > 0) countdownText += `${days}d `;
+            countdownText += `${hours}h ${minutes}m ${seconds}s`;
+            
+            const countdownElement = document.getElementById('countdown');
+            if (countdownElement) {
+                countdownElement.textContent = countdownText;
+            }
+        }
+    }
+    
+    if ("{{ auction.status }}" === "active") {
+        const statusElement = document.getElementById('auction-status');
+        if (statusElement && !document.getElementById('countdown')) {
+            const countdownSpan = document.createElement('span');
+            countdownSpan.id = 'countdown';
+            countdownSpan.classList.add('ms-2');
+            statusElement.appendChild(document.createTextNode(' - '));
+            statusElement.appendChild(countdownSpan);
+        }
+        
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+    }
+</script>
+{% endblock %}
